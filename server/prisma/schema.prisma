@@ -1,0 +1,169 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  MODERATOR
+}
+
+enum ContactPreference {
+  PHONE_AND_CHAT
+  ONLY_PHONE
+  ONLY_CHAT
+}
+
+model User {
+  id              String            @id @default(uuid())
+  name            String
+  email           String            @unique
+  password        String
+  phone           String?
+  role            UserRole          @default(USER)
+  isVerified      Boolean           @default(false)
+  avatarUrl       String?
+  contactPref     ContactPreference @default(PHONE_AND_CHAT)
+  
+  listings        Listing[]
+  sentMessages    Message[]         @relation("SentMessages")
+  receivedMessages Message[]        @relation("ReceivedMessages")
+  reportsFiled    Report[]          @relation("Reporter")
+  reportsReceived Report[]          @relation("ReportedUser")
+  
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model Listing {
+  id              String      @id @default(uuid())
+  title           String
+  description     String
+  price           Float?      // Nullable for "Negotiable" logic or 0
+  isNegotiable    Boolean     @default(false)
+  category        Category
+  location        Location
+  locationDetail  String?     // e.g. "Avgorou"
+  
+  images          String[]
+  videos          String[]
+  youtubeLink     String?
+  tiktokLink      String?
+  
+  userId          String
+  user            User        @relation(fields: [userId], references: [id])
+  
+  status          ListingStatus @default(PENDING)
+  rejectionReason String?
+  
+  isPromoted      Boolean       @default(false)
+  promotedUntil   DateTime?
+  
+  views           Int         @default(0)
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  reports         Report[]
+}
+
+enum ListingStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  SOLD
+  ARCHIVED
+}
+
+enum Category {
+  REAL_ESTATE_SALE
+  REAL_ESTATE_RENT
+  MOTORS
+  JOBS
+  MOBILE_PHONES_COMMUNICATION
+  KIDS_STUFF
+  CLOTHES_FOOTWEAR_ACCESSORIES
+  COMPUTERS_GAMING
+  ELECTRONICS_APPLIANCES
+  HOME_GARDEN_POOL
+  HOBBIES_SPORTS_LEISURE
+  ANIMALS_PETS
+  HEALTH_BEAUTY
+  SERVICES
+  BUSINESS
+  CARS
+  CAR_RENTALS
+  MOTORBIKES
+  AUTO_PARTS
+  AUTO_ACCESSORIES
+  MOTORBIKE_PARTS_ACCESSORIES
+  TRACTORS_PARTS
+  TRUCKS_TRUCK_PARTS
+  BOATS_SAILING_MARINE_EQUIPMENT
+  BUSES
+  VANS
+  TOOLS_EQUIPMENT
+  LIFTS_CRANES
+  TRAILERS
+  CARAVANS
+  QUADS_ATV_BUGGY
+  GO_KARTS
+  AIRCRAFT
+}
+
+enum Location {
+  FAMAGUSTA
+  NICOSIA
+  LIMASSOL
+  LARNACA
+  PAPHOS
+  OTHER
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  content     String
+  attachment  String?
+  
+  senderId    String
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id])
+  
+  receiverId  String
+  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  
+  listingId   String?
+  
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  reason      String
+  status      ReportStatus @default(PENDING)
+  
+  reporterId  String
+  reporter    User     @relation("Reporter", fields: [reporterId], references: [id])
+  
+  reportedUserId String?
+  reportedUser   User?   @relation("ReportedUser", fields: [reportedUserId], references: [id])
+  
+  listingId   String?
+  listing     Listing? @relation(fields: [listingId], references: [id])
+  
+  createdAt   DateTime @default(now())
+}
+
+enum ReportStatus {
+  PENDING
+  RESOLVED
+  DISMISSED
+}
